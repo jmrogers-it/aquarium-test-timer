@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Test Kit Timers</title>
+  <meta name="description" content="One-tap timers for the API Freshwater Master Test Kit">
+  <meta name="theme-color" content="#f4f7f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1b1e" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Test Timers">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Test Kit Timers</h1>
+    <span id="wake" class="wake" title="Keeps the screen from turning off while this page is open">Screen: checking…</span>
+  </header>
+
+  <main id="timers" class="grid" aria-label="Timers"></main>
+
+  <section class="notes" aria-label="Reference">
+    <p><strong>pH</strong> (3 drops) and <strong>High Range pH</strong> (5 drops): cap, invert, and read right away. No wait needed.</p>
+    <p>Tap a timer to start it. Tap a running timer to cancel it. Several can run at once.</p>
+  </section>
+
+  <footer class="foot">
+    <button id="test-sound" class="ghost" type="button">Test sound</button>
+    <span class="hint">Turn your volume up. Do Not Disturb can still silence alarms.</span>
+  </footer>
+
+  <div id="overlay" class="overlay" hidden role="alertdialog" aria-live="assertive" aria-labelledby="overlay-title">
+    <div class="overlay-inner">
+      <div class="overlay-bell" aria-hidden="true">🔔</div>
+      <h2 id="overlay-title">Done</h2>
+      <p id="overlay-list"></p>
+      <p class="overlay-tap">Tap anywhere to stop</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

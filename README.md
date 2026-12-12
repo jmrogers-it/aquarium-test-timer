@@ -1,0 +1,38 @@
+# Test Kit Timers
+
+One-tap timers for the **API Freshwater Master Test Kit**. Works on phones, tablets, laptops and desktops, and offline after the first visit.
+
+| Timer | Length | When to start |
+|---|---|---|
+| Ammonia | 5:00 | After 8 drops of #1, 8 drops of #2 and a 5-second shake |
+| Nitrite | 5:00 | After 5 drops and a 5-second shake |
+| Nitrate | 5:00 | After the 1-minute tube shake |
+| Mix 30 sec | 0:30 | Shaking Nitrate bottle #2 |
+| Mix 1 min | 1:00 | Shaking the Nitrate test tube |
+
+pH and High Range pH are read right away, so they have no timer.
+
+## Using it
+- **Tap** a timer to start it. **Tap again** to cancel it. Several can run at once.
+- When a timer finishes, a soft chime repeats and the screen glows until you tap anywhere. Android phones also vibrate.
+- The screen stays on while the page is open. The badge at the top right shows whether that's working.
+- Tap **Test sound** once before you start, to check your volume.
+
+### Limits of a web page
+- The alarm plays through the iPhone silent switch (iOS 16.4+), but no web page can get past volume at zero or Do Not Disturb.
+- Keep the page open in front. If you switch apps or lock the phone, the browser may pause it. The timers still keep the right time and ring as soon as you come back.
+
+## Add to your home screen
+- **iPhone/iPad (Safari):** Share → Add to Home Screen
+- **Android (Chrome):** ⋮ menu → Add to Home screen / Install app
+- **Desktop (Chrome/Edge):** install icon in the address bar
+
+## Changing timers
+Edit the `TIMERS` list at the top of `app.js`. After changing any file, bump `CACHE` in `sw.js` (e.g. `v1` → `v2`) so installed copies pick up the update.
+
+Add `?debug` to the URL to make every timer 3–6 seconds long for testing.
+
+## Hosting on GitHub Pages
+Repo → Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`. The site will be at `https://<user>.github.io/<repo>/`.
+
+Run it locally with `python3 -m http.server` and open http://localhost:8000.

@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f7f6;
+  --card: #ffffff;
+  --text: #16302b;
+  --muted: #5b726d;
+  --track: #dfe7e5;
+  --accent: #1f8a78;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 14px rgba(0, 0, 0, .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1b1e;
+    --card: #14282c;
+    --text: #e6f1ef;
+    --muted: #8fa9a4;
+    --track: #24403f;
+    --accent: #4fc1a9;
+    --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  max-width: 1100px;
+  margin: 0 auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin: 4px 4px 12px;
+}
+h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
+.wake {
+  font-size: .8rem; color: var(--muted);
+  border: 1px solid var(--track); border-radius: 999px; padding: 3px 10px;
+}
+.wake.on { color: var(--accent); border-color: currentColor; }
+.wake.off { color: #c0563f; border-color: currentColor; }
+
+.grid {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.timer {
+  --c: var(--accent);
+  appearance: none; border: 2px solid transparent; font: inherit; color: inherit; text-align: left;
+  background: var(--card); box-shadow: var(--shadow);
+  border-radius: 18px; padding: 12px 16px 12px 12px;
+  display: flex; align-items: center; gap: 16px;
+  cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  transition: border-color .2s, transform .1s;
+}
+.timer:active { transform: scale(.985); }
+.timer:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
+.timer.running { border-color: var(--c); }
+.timer.ringing { border-color: var(--c); animation: breathe 2.4s ease-in-out infinite; }
+
+.ring { position: relative; flex: 0 0 auto; width: 92px; height: 92px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--track); }
+.ring .arc { stroke: var(--c); transition: stroke-dashoffset .3s linear; opacity: .35; }
+.timer.running .arc, .timer.ringing .arc { opacity: 1; }
+.ring .time {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+
+.info { min-width: 0; }
+.name { font-size: 1.15rem; font-weight: 650; margin: 0; }
+.name small { font-weight: 500; color: var(--muted); font-size: .85rem; margin-left: 4px; }
+.hint-line { color: var(--muted); font-size: .9rem; margin: 2px 0 6px; }
+.action {
+  display: inline-block; font-size: .8rem; font-weight: 600; letter-spacing: .02em;
+  color: var(--c); text-transform: uppercase;
+}
+
+.notes {
+  margin: 18px 4px 8px; color: var(--muted); font-size: .9rem;
+}
+.notes p { margin: 6px 0; }
+.notes strong { color: var(--text); }
+
+.foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 4px 0; }
+.foot .hint { color: var(--muted); font-size: .8rem; }
+.ghost {
+  font: inherit; font-size: .9rem; color: var(--accent); background: transparent;
+  border: 1px solid currentColor; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+
+.overlay {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center; text-align: center; padding: 24px;
+  background: var(--bg); color: var(--text); cursor: pointer;
+  animation: glow 3s ease-in-out infinite;
+}
+.overlay[hidden] { display: none; }
+.overlay-bell { font-size: 4rem; animation: sway 2.4s ease-in-out infinite; }
+.overlay h2 { font-size: 2.2rem; margin: 8px 0 4px; }
+#overlay-list { font-size: 1.6rem; font-weight: 650; margin: 0 0 24px; }
+.overlay-tap { color: var(--muted); font-size: 1rem; }
+
+@keyframes breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 30%, transparent); } }
+@keyframes glow {
+  0%, 100% { background: var(--bg); }
+  50% { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); }
+}
+@keyframes sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .timer.ringing, .overlay, .overlay-bell { animation: none; }
+  .overlay { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); }
+}
