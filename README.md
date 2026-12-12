@@ -2,6 +2,8 @@
 
 One-tap timers for the **API Freshwater Master Test Kit**. Works on phones, tablets, laptops and desktops, and offline after the first visit.
 
+**Open the app: https://jmrogers-it.github.io/aquarium-test-timer/**
+
 | Timer | Length | When to start |
 |---|---|---|
 | Ammonia | 5:00 | After 8 drops of #1, 8 drops of #2 and a 5-second shake |
@@ -33,6 +35,6 @@ Edit the `TIMERS` list at the top of `app.js`. After changing any file, bump `CA
 Add `?debug` to the URL to make every timer 3–6 seconds long for testing.
 
 ## Hosting on GitHub Pages
-Repo → Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`. The site will be at `https://<user>.github.io/<repo>/`.
+Repo → Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`. This copy is live at https://jmrogers-it.github.io/aquarium-test-timer/.
 
 Run it locally with `python3 -m http.server` and open http://localhost:8000.
