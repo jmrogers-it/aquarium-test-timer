@@ -5,40 +5,80 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Test Kit Timers</title>
   <meta name="description" content="One-tap timers for the API Freshwater Master Test Kit">
-  <meta name="theme-color" content="#f4f7f6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1b1e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Test Timers">
+  <!-- "default" follows light/dark mode and keeps the clock readable in both. -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- Launch screens for 390×844 pt iPhones (16e, 14, 13). -->
+  <link rel="apple-touch-startup-image" href="splash-390x844-light.png"
+        media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="splash-390x844-dark.png"
+        media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <h1>Test Kit Timers</h1>
-    <span id="wake" class="wake" title="Keeps the screen from turning off while this page is open">Screen: checking…</span>
+  <header class="bar" id="bar">
+    <div class="bar-inner">
+      <span class="bar-title" aria-hidden="true">Test Timers</span>
+      <button id="test-sound" class="glass-btn" type="button" aria-label="Test alarm sound">
+        <svg class="i-speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor"/></svg>
+      </button>
+    </div>
   </header>
 
-  <div id="alarm" class="alarm" hidden role="alert">
-    <span class="alarm-bell" aria-hidden="true">🔔</span>
-    <span class="alarm-text"><strong id="alarm-list"></strong> done</span>
-    <button id="alarm-stop" class="alarm-stop" type="button">Stop</button>
+  <div class="page">
+    <div class="large-title">
+      <h1 id="title">Test Timers</h1>
+      <p id="wake" class="wake"><span class="dot" aria-hidden="true"></span><span class="wake-text">Checking screen…</span></p>
+    </div>
+
+    <aside id="install-tip" class="card tip" hidden>
+      <div class="tip-body">
+        <strong>Add to Home Screen</strong>
+        <span>Full screen, works offline, and keeps the screen on. In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span>
+      </div>
+      <button id="install-close" class="tip-close" type="button" aria-label="Dismiss">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </aside>
+
+    <section aria-labelledby="h-tests">
+      <h2 id="h-tests" class="section">Tests</h2>
+      <div id="tests" class="list"></div>
+    </section>
+
+    <section aria-labelledby="h-mixing">
+      <h2 id="h-mixing" class="section">Mixing</h2>
+      <div id="mixing" class="list"></div>
+    </section>
+
+    <section aria-labelledby="h-ref">
+      <h2 id="h-ref" class="section">No Wait Needed</h2>
+      <ul class="card rows">
+        <li><span>pH</span><span class="secondary">3 drops · read right away</span></li>
+        <li><span>High Range pH</span><span class="secondary">5 drops · read right away</span></li>
+      </ul>
+      <p class="footnote">Tap a timer to start it. Press and hold a running timer to cancel it. Alarms play even in Silent mode, but not with the volume all the way down or a Focus that silences sounds.</p>
+    </section>
   </div>
 
-  <main id="timers" class="grid" aria-label="Timers"></main>
-
-  <section class="notes" aria-label="Reference">
-    <p><strong>pH</strong> (3 drops) and <strong>High Range pH</strong> (5 drops): cap, invert, and read right away. No wait needed.</p>
-    <p>Tap a timer to start it. Press and hold a running timer to cancel it. Several can run at once.</p>
-  </section>
-
-  <footer class="foot">
-    <button id="test-sound" class="ghost" type="button">Test sound</button>
-    <span class="hint">Turn your volume up. Do Not Disturb can still silence alarms.</span>
-  </footer>
+  <div id="alarm" class="alarm" hidden role="alert">
+    <img class="alarm-icon" src="apple-touch-icon.png" alt="">
+    <div class="alarm-text">
+      <strong id="alarm-title">Done</strong>
+      <span id="alarm-sub">Tap Stop to silence</span>
+    </div>
+    <button id="alarm-stop" class="alarm-stop" type="button">Stop</button>
+  </div>
 
   <script src="app.js"></script>
 </body>

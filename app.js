@@ -1,18 +1,20 @@
 'use strict';
 
 // ---- Timer setup: edit names, hints and durations here ----------------------
+// Each timer's color is set in style.css by its id.
 const TIMERS = [
-  { id: 'ammonia', name: 'Ammonia', sub: 'NH₃/NH₄⁺', seconds: 300, color: '#c9a227',
+  { id: 'ammonia', group: 'tests', name: 'Ammonia', sub: 'NH₃/NH₄⁺', seconds: 300,
     hint: '8 drops #1 + 8 drops #2, shake 5 s' },
-  { id: 'nitrite', name: 'Nitrite', sub: 'NO₂⁻', seconds: 300, color: '#9a6bd0',
+  { id: 'nitrite', group: 'tests', name: 'Nitrite', sub: 'NO₂⁻', seconds: 300,
     hint: '5 drops, shake 5 s' },
-  { id: 'nitrate', name: 'Nitrate', sub: 'NO₃⁻', seconds: 300, color: '#e0603f',
+  { id: 'nitrate', group: 'tests', name: 'Nitrate', sub: 'NO₃⁻', seconds: 300,
     hint: 'Start after the 1-minute tube shake' },
-  { id: 'mix30', name: 'Mix', sub: '30 sec', seconds: 30, color: '#3a8fd0',
+  { id: 'mix30', group: 'mixing', name: 'Mix', sub: '30 sec', seconds: 30,
     hint: 'Shake Nitrate bottle #2' },
-  { id: 'mix60', name: 'Mix', sub: '1 min', seconds: 60, color: '#2f9e86',
+  { id: 'mix60', group: 'mixing', name: 'Mix', sub: '1 min', seconds: 60,
     hint: 'Shake the Nitrate test tube' },
 ];
+const label = t => t.group === 'mixing' ? `${t.name} ${t.sub}` : t.name;
 
 // ?debug in the URL makes every timer a few seconds long, for testing.
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -20,7 +22,7 @@ if (DEBUG) TIMERS.forEach(t => { t.seconds = t.seconds >= 300 ? 6 : 3; });
 
 const STORE_KEY = 'testkit-timers';
 const HOLD_MS = 800;   // press-and-hold time to cancel a running timer
-const CIRC = 2 * Math.PI * 44;
+const CIRC = 2 * Math.PI * 27;
 const BASE_TITLE = document.title;
 
 // ---- Alarm sound: a soft three-note chime, built as a WAV file --------------
@@ -126,17 +128,40 @@ function stopSound() {
   if (ctxSource) { try { ctxSource.stop(); } catch (e) {} ctxSource = null; }
 }
 
+// ---- Haptics -----------------------------------------------------------------
+// Android: the vibration API. iPhone (iOS 18+): toggling a hidden switch control
+// gives a light haptic tick — the only way a web page can make one.
+const hapticSwitch = (() => {
+  if (navigator.vibrate) return null;
+  const l = document.createElement('label');
+  l.setAttribute('aria-hidden', 'true');
+  l.style.display = 'none';
+  const i = document.createElement('input');
+  i.type = 'checkbox';
+  i.setAttribute('switch', '');
+  i.tabIndex = -1;
+  l.appendChild(i);
+  document.body.appendChild(l);
+  return l;
+})();
+function haptic(ms = 12) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+    else if (hapticSwitch) hapticSwitch.click();
+  } catch (e) {}
+}
+
 // ---- Keep the screen on ------------------------------------------------------
 const wakeEl = document.getElementById('wake');
 let wakeLock = null;
 
 function showWake(state) {
   const text = {
-    on: 'Screen: stays on ✓',
-    off: 'Screen: tap a timer to keep it on',
-    unsupported: 'Screen: can’t keep on in this browser',
+    on: 'Screen stays on',
+    off: 'Tap a timer to keep the screen on',
+    unsupported: 'Screen may sleep — update your browser or iOS',
   };
-  wakeEl.textContent = text[state];
+  wakeEl.querySelector('.wake-text').textContent = text[state];
   wakeEl.className = 'wake ' + (state === 'on' ? 'on' : 'off');
 }
 
@@ -164,41 +189,52 @@ let testing = false;
 let vibrateTimer = null;
 const testBtn = document.getElementById('test-sound');
 
+function setTesting(on) {
+  testing = on;
+  testBtn.classList.toggle('playing', on);
+  testBtn.setAttribute('aria-label', on ? 'Stop test sound' : 'Test alarm sound');
+}
+
 function fmt(sec) {
   sec = Math.max(0, Math.ceil(sec));
   return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 }
 
+const GLYPHS = `
+  <svg class="g-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a1 1 0 0 0 1.5.86l10-6.2a1 1 0 0 0 0-1.72l-10-6.2a1 1 0 0 0-1.5.86z" fill="currentColor"/></svg>
+  <svg class="g-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+  <svg class="g-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v3.6L4.8 15a1 1 0 0 0 .87 1.5h12.66a1 1 0 0 0 .87-1.5l-1.7-2.9V8.5A5.5 5.5 0 0 0 12 3zm-2.4 15a2.5 2.5 0 0 0 4.8 0z" fill="currentColor"/></svg>`;
+
 function buildCards() {
-  const main = document.getElementById('timers');
   for (const t of TIMERS) {
     state[t.id] = { status: 'idle', endAt: 0, timeout: null };
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'timer';
-    b.style.setProperty('--c', t.color);
+    b.className = 'timer idle';
+    b.dataset.id = t.id;
     b.innerHTML = `
-      <div class="ring">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
-          <circle class="arc" cx="50" cy="50" r="44" fill="none" stroke-width="8"
+      <span class="info">
+        <span class="name">${t.name}<small>${t.sub}</small></span>
+        <span class="time">${fmt(t.seconds)}</span>
+        <span class="status">${t.hint}</span>
+      </span>
+      <span class="dial" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 60 60">
+          <circle class="track" cx="30" cy="30" r="27" fill="none" stroke-width="5"/>
+          <circle class="arc" cx="30" cy="30" r="27" fill="none" stroke-width="5"
                   stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/>
         </svg>
-        <span class="time">${fmt(t.seconds)}</span>
-      </div>
-      <div class="info">
-        <p class="name">${t.name}<small>${t.sub}</small></p>
-        <p class="hint-line">${t.hint}</p>
-        <span class="action">Tap to start</span>
-      </div>`;
+        <span class="face">${GLYPHS}</span>
+      </span>`;
     b.addEventListener('click', () => onTap(t));
     addHoldToCancel(t, b);
-    main.appendChild(b);
+    document.getElementById(t.group).appendChild(b);
     els[t.id] = {
       card: b,
       time: b.querySelector('.time'),
       arc: b.querySelector('.arc'),
-      action: b.querySelector('.action'),
+      status: b.querySelector('.status'),
+      last: '',
     };
   }
 }
@@ -217,7 +253,7 @@ function addHoldToCancel(t, b) {
       stop();
       skipClick[t.id] = true;   // don't let the release count as a tap that restarts it
       reset(t);
-      if (navigator.vibrate) navigator.vibrate(30);
+      haptic(30);
     }, HOLD_MS);
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
@@ -232,8 +268,8 @@ function onTap(t) {
   requestWakeLock();
   if (skipClick[t.id]) { skipClick[t.id] = false; return; }
   const s = state[t.id];
-  if (s.status === 'idle') start(t, Date.now() + t.seconds * 1000);
-  else if (s.status === 'ringing') dismiss([t]);
+  if (s.status === 'idle') { start(t, Date.now() + t.seconds * 1000); haptic(); }
+  else if (s.status === 'ringing') { dismiss([t]); haptic(); }
   // running: a short tap does nothing; hold to cancel
 }
 
@@ -265,7 +301,7 @@ function ring(t) {
   save();
   render();
   if (ringing().length === 1 || testing) {
-    if (testing) { testing = false; testBtn.textContent = 'Test sound'; }
+    if (testing) setTesting(false);
     stopSound();
     startSound(true);
   }
@@ -301,31 +337,41 @@ function check() {
   }
 }
 
+const listFmt = window.Intl && Intl.ListFormat ? new Intl.ListFormat('en', { type: 'conjunction' }) : null;
+const joinNames = names => listFmt ? listFmt.format(names) : names.join(', ');
+
 function render() {
   const now = Date.now();
   for (const t of TIMERS) {
     const s = state[t.id], e = els[t.id];
     const left = s.status === 'running' ? (s.endAt - now) / 1000 : s.status === 'ringing' ? 0 : t.seconds;
-    e.card.classList.toggle('running', s.status === 'running');
-    e.card.classList.toggle('ringing', s.status === 'ringing');
+    if (e.last !== s.status) {
+      e.last = s.status;
+      e.card.classList.toggle('idle', s.status === 'idle');
+      e.card.classList.toggle('running', s.status === 'running');
+      e.card.classList.toggle('ringing', s.status === 'ringing');
+      e.status.textContent = s.status === 'idle' ? t.hint
+        : s.status === 'running' ? 'Hold to cancel' : 'Done — tap to stop';
+    }
     e.time.textContent = fmt(left);
     // A finished timer shows a full ring rather than an empty one.
     const frac = s.status === 'ringing' ? 1 : Math.max(0, left) / t.seconds;
     e.arc.style.strokeDashoffset = CIRC * (1 - frac);
-    e.action.textContent = s.status === 'idle' ? 'Tap to start'
-      : s.status === 'running' ? 'Hold to cancel' : 'Done — tap to stop';
   }
 
   const done = ringing();
   document.getElementById('alarm').hidden = done.length === 0;
   if (done.length) {
-    document.getElementById('alarm-list').textContent =
-      done.map(t => (t.name === 'Mix' ? `Mix ${t.sub}` : t.name).replace(/ /g, '\u00a0')).join(' · ');
-    document.title = '🔔 ' + done.map(t => t.name).join(', ') + ' done';
+    const names = done.map(label);
+    document.getElementById('alarm-title').textContent =
+      done.length > 2 ? `${done.length} timers done` : `${joinNames(names)} done`;
+    document.getElementById('alarm-sub').textContent =
+      done.length > 2 ? names.join(' · ') : 'Tap Stop to silence';
+    document.title = '🔔 ' + names.join(', ') + ' done';
   } else {
     const running = TIMERS.filter(t => state[t.id].status === 'running');
     document.title = running.length
-      ? running.map(t => `${t.name} ${fmt((state[t.id].endAt - now) / 1000)}`).join(' · ')
+      ? running.map(t => `${label(t)} ${fmt((state[t.id].endAt - now) / 1000)}`).join(' · ')
       : BASE_TITLE;
   }
 }
@@ -349,25 +395,48 @@ function restore() {
   }
 }
 
+// ---- Large title collapses into the bar on scroll ----------------------------
+function watchTitle() {
+  const bar = document.getElementById('bar');
+  if (!('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => bar.classList.toggle('scrolled', !e.isIntersecting),
+    { rootMargin: '-60px 0px 0px 0px' }).observe(document.getElementById('title'));
+}
+
+// ---- "Add to Home Screen" tip, iPhone/iPad Safari only -----------------------
+function installTip() {
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('testkit-tip-dismissed') === '1'; } catch (e) {}
+  const tip = document.getElementById('install-tip');
+  if (!(isIOS && !standalone && !dismissed) && !new URLSearchParams(location.search).has('tip')) return;
+  tip.hidden = false;
+  document.getElementById('install-close').addEventListener('click', () => {
+    tip.hidden = true;
+    try { localStorage.setItem('testkit-tip-dismissed', '1'); } catch (e) {}
+  });
+}
+
 // ---- Wire up -----------------------------------------------------------------
 buildCards();
 restore();
 render();
+watchTitle();
+installTip();
 setInterval(() => { check(); render(); }, 250);
 
-document.getElementById('alarm').addEventListener('click', () => { unlockAudio(); dismissAll(); });
+document.getElementById('alarm').addEventListener('click', () => { unlockAudio(); dismissAll(); haptic(); });
 
 testBtn.addEventListener('click', async () => {
   requestWakeLock();
   if (ringing().length) return;
-  if (testing) { testing = false; stopSound(); testBtn.textContent = 'Test sound'; return; }
-  testing = true;
-  testBtn.textContent = 'Stop sound';
+  if (testing) { setTesting(false); stopSound(); return; }
+  setTesting(true);
   await startSound(false);
 });
-audio.addEventListener('ended', () => {
-  if (testing) { testing = false; testBtn.textContent = 'Test sound'; }
-});
+audio.addEventListener('ended', () => { if (testing) setTesting(false); });
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { requestWakeLock(); check(); render(); }

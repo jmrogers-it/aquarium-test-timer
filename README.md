@@ -20,8 +20,9 @@ pH and High Range pH are read right away, so they have no timer.
 - When a timer finishes, a soft chime repeats and a glowing banner appears at the top. Android phones also vibrate. The other timers stay visible, and you can keep using them.
   - Tap a finished timer's card to stop just that one.
   - Tap **Stop** on the banner to stop every finished timer. Timers that are still counting keep going.
-- The screen stays on while the page is open. The badge at the top right shows whether that's working.
-- Tap **Test sound** once before you start, to check your volume.
+- The screen stays on while the page is open. The line under the title shows whether that's working (green dot = on).
+- Tap the 🔊 button at the top right once before you start, to check your volume.
+- On iPhone, the app follows your text size, light/dark mode, Reduce Motion, Reduce Transparency and Increase Contrast settings. Starting, stopping and cancelling give a light haptic tick on iOS 18 and later.
 
 ### Limits of a web page
 - The alarm plays through the iPhone silent switch (iOS 16.4+), but no web page can get past volume at zero or Do Not Disturb.
