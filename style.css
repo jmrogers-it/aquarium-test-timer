@@ -155,6 +155,15 @@ h1 { font-size: 2rem; line-height: 1.2; font-weight: 700; letter-spacing: .01em;
   background: color-mix(in srgb, var(--c) 20%, transparent); pointer-events: none;
 }
 .timer.holding::after { width: 100%; transition: width .8s linear; }
+.timer.armed { transform: scale(.97); }
+
+/* iPhone haptics: an invisible native switch over each tappable area (see app.js). */
+.haptic {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
+  margin: 0; padding: 0; border: 0; opacity: 0; cursor: inherit;
+  -webkit-appearance: switch; appearance: auto;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
 
 .info { flex: 1; min-width: 0; }
 .name { font-size: 1rem; font-weight: 600; display: block; }

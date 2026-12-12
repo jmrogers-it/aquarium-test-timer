@@ -129,26 +129,30 @@ function stopSound() {
 }
 
 // ---- Haptics -----------------------------------------------------------------
-// Android: the vibration API. iPhone (iOS 18+): toggling a hidden switch control
-// gives a light haptic tick — the only way a web page can make one.
-const hapticSwitch = (() => {
-  if (navigator.vibrate) return null;
-  const l = document.createElement('label');
-  l.setAttribute('aria-hidden', 'true');
-  l.style.display = 'none';
-  const i = document.createElement('input');
-  i.type = 'checkbox';
-  i.setAttribute('switch', '');
-  i.tabIndex = -1;
-  l.appendChild(i);
-  document.body.appendChild(l);
-  return l;
-})();
-function haptic(ms = 12) {
-  try {
-    if (navigator.vibrate) navigator.vibrate(ms);
-    else if (hapticSwitch) hapticSwitch.click();
-  } catch (e) {}
+// Android: the vibration API.
+// iPhone: Safari has no vibration API. Since iOS 26.5 the only haptic a web page
+// can get is the tick iOS plays when a finger directly taps a real switch
+// control. So on iPhone each tappable area gets an invisible
+// <input type="checkbox" switch> laid over it: your tap lands on the switch,
+// iOS ticks, and the tap is passed on to the app as usual.
+const HAPTIC_OVERLAY = new URLSearchParams(location.search).has('hapticoverlay')   // for testing elsewhere
+  || (!navigator.vibrate && (/iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
+
+function addHapticSwitch(host, onTap) {
+  if (!HAPTIC_OVERLAY) return;
+  const sw = document.createElement('input');
+  sw.type = 'checkbox';
+  sw.setAttribute('switch', '');
+  sw.className = 'haptic';
+  sw.tabIndex = -1;
+  sw.setAttribute('aria-hidden', 'true');
+  sw.addEventListener('click', e => { e.stopPropagation(); onTap(); });
+  host.appendChild(sw);
+}
+
+function haptic(ms = 12) {   // Android only; iPhone ticks come from the switches
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 
 // ---- Keep the screen on ------------------------------------------------------
@@ -208,8 +212,9 @@ const GLYPHS = `
 function buildCards() {
   for (const t of TIMERS) {
     state[t.id] = { status: 'idle', endAt: 0, timeout: null };
-    const b = document.createElement('button');
-    b.type = 'button';
+    const b = document.createElement('div');
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
     b.className = 'timer idle';
     b.dataset.id = t.id;
     b.innerHTML = `
@@ -227,7 +232,11 @@ function buildCards() {
         <span class="face">${GLYPHS}</span>
       </span>`;
     b.addEventListener('click', () => onTap(t));
+    b.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(t); }
+    });
     addHoldToCancel(t, b);
+    addHapticSwitch(b, () => onTap(t));
     document.getElementById(t.group).appendChild(b);
     els[t.id] = {
       card: b,
@@ -240,23 +249,44 @@ function buildCards() {
 }
 
 // A running timer is only cancelled by pressing and holding, so a stray tap
-// can't wipe it out. Delete/Backspace does the same from a keyboard.
+// can't wipe it out. After about a second the card says "Release to cancel";
+// letting go then cancels it (on iPhone, that release is what makes the haptic
+// tick). Sliding your finger off first keeps the timer running.
+// Delete/Backspace cancels from a keyboard.
 const skipClick = {};
 function addHoldToCancel(t, b) {
-  let hold = null;
-  const stop = () => { clearTimeout(hold); hold = null; b.classList.remove('holding'); };
+  let hold = null, armed = false;
+  const disarm = () => {
+    clearTimeout(hold); hold = null; armed = false;
+    b.classList.remove('holding', 'armed');
+    if (state[t.id].status === 'running') els[t.id].status.textContent = 'Hold to cancel';
+  };
   b.addEventListener('pointerdown', () => {
     skipClick[t.id] = false;
     if (state[t.id].status !== 'running') return;
     b.classList.add('holding');
     hold = setTimeout(() => {
-      stop();
-      skipClick[t.id] = true;   // don't let the release count as a tap that restarts it
-      reset(t);
-      haptic(30);
+      armed = true;
+      b.classList.add('armed');
+      els[t.id].status.textContent = 'Release to cancel';
+      haptic(15);
     }, HOLD_MS);
   });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('pointerup', () => {
+    const cancel = armed && state[t.id].status === 'running';
+    disarm();
+    if (cancel) {
+      skipClick[t.id] = true;   // the click that follows must not restart it
+      reset(t);
+      haptic(30);
+    }
+  });
+  ['pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, disarm));
+  // iPhone: a quick tap on a running timer does nothing, so keep it from
+  // reaching the hidden switch (which would tick for no reason).
+  b.addEventListener('touchend', e => {
+    if (state[t.id].status === 'running' && e.cancelable) e.preventDefault();
+  });
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => {
     if ((e.key === 'Delete' || e.key === 'Backspace') && state[t.id].status === 'running') reset(t);
@@ -427,7 +457,12 @@ watchTitle();
 installTip();
 setInterval(() => { check(); render(); }, 250);
 
-document.getElementById('alarm').addEventListener('click', () => { unlockAudio(); dismissAll(); haptic(); });
+const alarmEl = document.getElementById('alarm');
+const stopAlarm = () => { unlockAudio(); dismissAll(); haptic(); };
+alarmEl.addEventListener('click', stopAlarm);
+addHapticSwitch(alarmEl, stopAlarm);
+// iOS only applies :active styles when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 testBtn.addEventListener('click', async () => {
   requestWakeLock();

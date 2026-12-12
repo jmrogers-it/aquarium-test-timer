@@ -16,13 +16,13 @@ pH and High Range pH are read right away, so they have no timer.
 
 ## Using it
 - **Tap** a timer to start it. Several can run at once, and each one runs on its own.
-- To cancel a running timer, **press and hold** it for about a second. A quick tap does nothing, so a stray tap can't wipe it out.
+- To cancel a running timer, **press and hold** it until it says "Release to cancel" (about a second), then let go. A quick tap does nothing, so a stray tap can't wipe it out. Slide your finger off before letting go to keep it running.
 - When a timer finishes, a soft chime repeats and a glowing banner appears at the top. Android phones also vibrate. The other timers stay visible, and you can keep using them.
   - Tap a finished timer's card to stop just that one.
   - Tap **Stop** on the banner to stop every finished timer. Timers that are still counting keep going.
 - The screen stays on while the page is open. The line under the title shows whether that's working (green dot = on).
 - Tap the 🔊 button at the top right once before you start, to check your volume.
-- On iPhone, the app follows your text size, light/dark mode, Reduce Motion, Reduce Transparency and Increase Contrast settings. Starting, stopping and cancelling give a light haptic tick on iOS 18 and later.
+- On iPhone, the app follows your text size, light/dark mode, Reduce Motion, Reduce Transparency and Increase Contrast settings. Starting, stopping and cancelling give a light haptic tick (iPhone: needs Settings → Sounds & Haptics → System Haptics on).
 
 ### Limits of a web page
 - The alarm plays through the iPhone silent switch (iOS 16.4+), but no web page can get past volume at zero or Do Not Disturb.
