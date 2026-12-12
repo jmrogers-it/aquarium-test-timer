@@ -19,6 +19,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 if (DEBUG) TIMERS.forEach(t => { t.seconds = t.seconds >= 300 ? 6 : 3; });
 
 const STORE_KEY = 'testkit-timers';
+const HOLD_MS = 800;   // press-and-hold time to cancel a running timer
 const CIRC = 2 * Math.PI * 44;
 const BASE_TITLE = document.title;
 
@@ -191,6 +192,7 @@ function buildCards() {
         <span class="action">Tap to start</span>
       </div>`;
     b.addEventListener('click', () => onTap(t));
+    addHoldToCancel(t, b);
     main.appendChild(b);
     els[t.id] = {
       card: b,
@@ -201,13 +203,38 @@ function buildCards() {
   }
 }
 
+// A running timer is only cancelled by pressing and holding, so a stray tap
+// can't wipe it out. Delete/Backspace does the same from a keyboard.
+const skipClick = {};
+function addHoldToCancel(t, b) {
+  let hold = null;
+  const stop = () => { clearTimeout(hold); hold = null; b.classList.remove('holding'); };
+  b.addEventListener('pointerdown', () => {
+    skipClick[t.id] = false;
+    if (state[t.id].status !== 'running') return;
+    b.classList.add('holding');
+    hold = setTimeout(() => {
+      stop();
+      skipClick[t.id] = true;   // don't let the release count as a tap that restarts it
+      reset(t);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, HOLD_MS);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state[t.id].status === 'running') reset(t);
+  });
+}
+
 function onTap(t) {
   unlockAudio();
   requestWakeLock();
+  if (skipClick[t.id]) { skipClick[t.id] = false; return; }
   const s = state[t.id];
   if (s.status === 'idle') start(t, Date.now() + t.seconds * 1000);
-  else if (s.status === 'running') reset(t);
-  else dismissAll();
+  else if (s.status === 'ringing') dismiss([t]);
+  // running: a short tap does nothing; hold to cancel
 }
 
 function start(t, endAt) {
@@ -249,17 +276,22 @@ function ring(t) {
   }
 }
 
-function dismissAll() {
-  for (const t of ringing()) {
+// Stops the given ringing timers. Sound stops once nothing is ringing.
+function dismiss(list) {
+  for (const t of list) {
+    if (state[t.id].status !== 'ringing') continue;
     state[t.id].status = 'idle';
     state[t.id].endAt = 0;
   }
-  stopSound();
-  if (vibrateTimer) { clearInterval(vibrateTimer); vibrateTimer = null; }
-  if (navigator.vibrate) navigator.vibrate(0);
+  if (!ringing().length) {
+    stopSound();
+    if (vibrateTimer) { clearInterval(vibrateTimer); vibrateTimer = null; }
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
   save();
   render();
 }
+const dismissAll = () => dismiss(ringing());
 
 function check() {
   const now = Date.now();
@@ -277,17 +309,18 @@ function render() {
     e.card.classList.toggle('running', s.status === 'running');
     e.card.classList.toggle('ringing', s.status === 'ringing');
     e.time.textContent = fmt(left);
-    e.arc.style.strokeDashoffset = CIRC * (1 - Math.max(0, left) / t.seconds);
+    // A finished timer shows a full ring rather than an empty one.
+    const frac = s.status === 'ringing' ? 1 : Math.max(0, left) / t.seconds;
+    e.arc.style.strokeDashoffset = CIRC * (1 - frac);
     e.action.textContent = s.status === 'idle' ? 'Tap to start'
-      : s.status === 'running' ? 'Tap to cancel' : 'Done — tap to stop';
+      : s.status === 'running' ? 'Hold to cancel' : 'Done — tap to stop';
   }
 
   const done = ringing();
-  const overlay = document.getElementById('overlay');
-  overlay.hidden = done.length === 0;
+  document.getElementById('alarm').hidden = done.length === 0;
   if (done.length) {
-    document.getElementById('overlay-list').textContent =
-      done.map(t => t.name === 'Mix' ? `Mix ${t.sub}` : t.name).join(' · ');
+    document.getElementById('alarm-list').textContent =
+      done.map(t => (t.name === 'Mix' ? `Mix ${t.sub}` : t.name).replace(/ /g, '\u00a0')).join(' · ');
     document.title = '🔔 ' + done.map(t => t.name).join(', ') + ' done';
   } else {
     const running = TIMERS.filter(t => state[t.id].status === 'running');
@@ -322,7 +355,7 @@ restore();
 render();
 setInterval(() => { check(); render(); }, 250);
 
-document.getElementById('overlay').addEventListener('click', () => { unlockAudio(); dismissAll(); });
+document.getElementById('alarm').addEventListener('click', () => { unlockAudio(); dismissAll(); });
 
 testBtn.addEventListener('click', async () => {
   requestWakeLock();

@@ -15,8 +15,11 @@ One-tap timers for the **API Freshwater Master Test Kit**. Works on phones, tabl
 pH and High Range pH are read right away, so they have no timer.
 
 ## Using it
-- **Tap** a timer to start it. **Tap again** to cancel it. Several can run at once.
-- When a timer finishes, a soft chime repeats and the screen glows until you tap anywhere. Android phones also vibrate.
+- **Tap** a timer to start it. Several can run at once, and each one runs on its own.
+- To cancel a running timer, **press and hold** it for about a second. A quick tap does nothing, so a stray tap can't wipe it out.
+- When a timer finishes, a soft chime repeats and a glowing banner appears at the top. Android phones also vibrate. The other timers stay visible, and you can keep using them.
+  - Tap a finished timer's card to stop just that one.
+  - Tap **Stop** on the banner to stop every finished timer. Timers that are still counting keep going.
 - The screen stays on while the page is open. The badge at the top right shows whether that's working.
 - Tap **Test sound** once before you start, to check your volume.
 

@@ -58,7 +58,15 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
   display: flex; align-items: center; gap: 16px;
   cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
   transition: border-color .2s, transform .1s;
+  position: relative; overflow: hidden; -webkit-touch-callout: none;
 }
+/* Fills across the card while you press and hold to cancel. */
+.timer::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 0;
+  background: color-mix(in srgb, var(--c) 22%, transparent); pointer-events: none;
+}
+.timer.holding::after { width: 100%; transition: width .8s linear; }
+.timer > * { position: relative; z-index: 1; }
 .timer:active { transform: scale(.985); }
 .timer:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
 .timer.running { border-color: var(--c); }
@@ -96,26 +104,27 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
   border: 1px solid currentColor; border-radius: 999px; padding: 6px 14px; cursor: pointer;
 }
 
-.overlay {
-  position: fixed; inset: 0; z-index: 10;
-  display: grid; place-items: center; text-align: center; padding: 24px;
-  background: var(--bg); color: var(--text); cursor: pointer;
-  animation: glow 3s ease-in-out infinite;
+.alarm {
+  position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 10;
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 0 12px; padding: 14px 14px 14px 18px; border-radius: 18px;
+  background: var(--accent); color: #fff; cursor: pointer;
+  font-size: 1.25rem; box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+  animation: pulse 2.4s ease-in-out infinite;
 }
-.overlay[hidden] { display: none; }
-.overlay-bell { font-size: 4rem; animation: sway 2.4s ease-in-out infinite; }
-.overlay h2 { font-size: 2.2rem; margin: 8px 0 4px; }
-#overlay-list { font-size: 1.6rem; font-weight: 650; margin: 0 0 24px; }
-.overlay-tap { color: var(--muted); font-size: 1rem; }
+.alarm[hidden] { display: none; }
+.alarm-bell { font-size: 1.8rem; animation: sway 2.4s ease-in-out infinite; }
+.alarm-text { flex: 1; min-width: 0; }
+.alarm-stop {
+  font: inherit; font-weight: 650; font-size: 1.05rem; color: var(--accent);
+  background: #fff; border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { .alarm, .alarm-stop { color: #0d1b1e; } .alarm-stop { color: var(--accent); background: #0d1b1e; } }
 
 @keyframes breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 30%, transparent); } }
-@keyframes glow {
-  0%, 100% { background: var(--bg); }
-  50% { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); }
-}
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); } }
 @keyframes sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .timer.ringing, .overlay, .overlay-bell { animation: none; }
-  .overlay { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); }
+  .timer.ringing, .alarm, .alarm-bell { animation: none; }
 }

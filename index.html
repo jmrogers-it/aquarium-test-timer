@@ -22,26 +22,23 @@
     <span id="wake" class="wake" title="Keeps the screen from turning off while this page is open">Screen: checking…</span>
   </header>
 
+  <div id="alarm" class="alarm" hidden role="alert">
+    <span class="alarm-bell" aria-hidden="true">🔔</span>
+    <span class="alarm-text"><strong id="alarm-list"></strong> done</span>
+    <button id="alarm-stop" class="alarm-stop" type="button">Stop</button>
+  </div>
+
   <main id="timers" class="grid" aria-label="Timers"></main>
 
   <section class="notes" aria-label="Reference">
     <p><strong>pH</strong> (3 drops) and <strong>High Range pH</strong> (5 drops): cap, invert, and read right away. No wait needed.</p>
-    <p>Tap a timer to start it. Tap a running timer to cancel it. Several can run at once.</p>
+    <p>Tap a timer to start it. Press and hold a running timer to cancel it. Several can run at once.</p>
   </section>
 
   <footer class="foot">
     <button id="test-sound" class="ghost" type="button">Test sound</button>
     <span class="hint">Turn your volume up. Do Not Disturb can still silence alarms.</span>
   </footer>
-
-  <div id="overlay" class="overlay" hidden role="alertdialog" aria-live="assertive" aria-labelledby="overlay-title">
-    <div class="overlay-inner">
-      <div class="overlay-bell" aria-hidden="true">🔔</div>
-      <h2 id="overlay-title">Done</h2>
-      <p id="overlay-list"></p>
-      <p class="overlay-tap">Tap anywhere to stop</p>
-    </div>
-  </div>
 
   <script src="app.js"></script>
 </body>
